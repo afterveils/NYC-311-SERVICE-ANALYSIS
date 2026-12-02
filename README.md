@@ -7,4 +7,4 @@ https://github.com/wimlds/smart_cities/wiki/Data-Sources |
 https://motherduck.com/docs/getting-started/sample-data-queries/nyc-311-data/
 
 Please access the full animated dashboard here:
-https://github.com/wimlds/smart_cities/wiki/Data-Sources
+[https://github.com/wimlds/smart_cities/wiki/Data-Sources](https://afterveils.github.io/NYC-311-SERVICE-ANALYSIS/)
