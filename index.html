@@ -1,0 +1,513 @@
+<title>NYC 311 Service Pulse</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: navy civic band on top, sticky section nav, then four stacked report sections of white panels on a cool grey ground */
+:root{
+  --bg:#EEF2F7; --surface:#FFFFFF; --ink:#142033; --muted:#566377; --line:#D9E0EA;
+  --series:#0B2E59; --accent:#E8641C; --accent2:#2F7FBF; --good:#2E7D32; --bad:#C0392B;
+  --band:#0B2E59; --band-ink:#FFFFFF; --band-muted:#B9C8DC;
+  --display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --body:"Public Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0A1320; --surface:#111D2E; --ink:#E5ECF5; --muted:#97A5B8; --line:#23344C;
+  --series:#8DB9EA; --accent:#FF8A47; --accent2:#5CAEEA; --good:#5DBB63; --bad:#F06C5B;
+  --band:#081A33; --band-ink:#FFFFFF; --band-muted:#9FB3CF; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A1320; --surface:#111D2E; --ink:#E5ECF5; --muted:#97A5B8; --line:#23344C;
+  --series:#8DB9EA; --accent:#FF8A47; --accent2:#5CAEEA; --good:#5DBB63; --bad:#F06C5B;
+  --band:#081A33; --band-ink:#FFFFFF; --band-muted:#9FB3CF; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--band)}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* Header band */
+.band{background:var(--band);color:var(--band-ink);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);border-bottom:4px solid var(--accent)}
+.band .wrap{padding-block:28px 22px;display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--band-muted);margin:0 0 6px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,5vw,48px);line-height:1;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1 .num{color:var(--accent)}
+.lede{color:var(--band-muted);margin:10px 0 0;max-width:56ch}
+.pulse{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pulse-row{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:13px;color:var(--band-muted)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 var(--accent);animation:ping 1.8s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 70%,transparent)}80%,100%{box-shadow:0 0 0 12px transparent}}
+.pulse-big{font-family:var(--display);font-weight:700;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.pulse-note{font-size:12px;color:var(--band-muted);max-width:34ch}
+
+/* Sticky nav */
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;align-items:center;overflow-x:auto;padding-block:8px}
+nav.tabs a{font-family:var(--display);font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:999px;white-space:nowrap}
+nav.tabs a:hover,nav.tabs a:focus-visible{color:var(--ink);background:var(--surface)}
+nav.tabs a.on{color:var(--band-ink);background:var(--series)}
+:root[data-theme="dark"] nav.tabs a.on{color:#0A1320}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) nav.tabs a.on{color:#0A1320}}
+.replay{margin-left:auto;font:600 13px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;white-space:nowrap}
+.replay:hover{border-color:var(--series)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Sections & panels */
+section{padding-block:28px 8px;scroll-margin-top:56px}
+.sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h2{font-family:var(--display);font-weight:700;font-size:24px;margin:0;letter-spacing:-.005em}
+.sec-head p{margin:0;color:var(--muted);font-size:14px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(12,1fr)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0;grid-column:span 12}
+.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}
+@media (max-width:900px){.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
+h3{font-family:var(--display);font-weight:600;font-size:15px;margin:0 0 2px;color:var(--ink)}
+.sub{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.kpi .lab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kpi .val{font-family:var(--display);font-weight:800;font-size:clamp(26px,3.4vw,36px);line-height:1.1;font-variant-numeric:tabular-nums;margin-top:4px}
+.kpi .ctx{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* Bars */
+.bars{display:grid;gap:7px}
+.bar-row{display:grid;grid-template-columns:minmax(90px,38%) 1fr;gap:10px;align-items:center;font-size:13px}
+.bar-row .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.track{position:relative;height:16px}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--series);border-radius:0 3px 3px 0;transition:width .9s cubic-bezier(.2,.7,.2,1)}
+.fill.hot{background:var(--accent)}
+.bar-val{position:absolute;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:11.5px;color:var(--muted);padding-left:6px;white-space:nowrap;transition:left .9s cubic-bezier(.2,.7,.2,1)}
+
+/* Vertical columns */
+.cols{display:flex;align-items:flex-end;gap:14px;height:200px;padding-top:22px;border-bottom:1px solid var(--line)}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;position:relative}
+.col .cfill{width:70%;max-width:64px;background:var(--series);border-radius:3px 3px 0 0;transition:height .9s cubic-bezier(.2,.7,.2,1)}
+.col .cv{font-family:var(--mono);font-size:12px;color:var(--ink);margin-bottom:4px}
+.col-labs{display:flex;gap:14px;margin-top:6px}
+.col-labs span{flex:1;text-align:center;font-size:11.5px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Share strip */
+.strip{display:flex;height:34px;border-radius:6px;overflow:hidden;background:var(--line)}
+.strip div{transition:flex-grow 1s cubic-bezier(.2,.7,.2,1);min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* SVG charts */
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+.grid-l{stroke:var(--line);stroke-width:1}
+.chart-wrap{position:relative}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12px;padding:6px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .12s;font-family:var(--body)}
+.tip b{font-family:var(--mono);font-weight:500}
+
+/* Heatmap */
+.heat-scroll{overflow-x:auto}
+.heat{display:grid;grid-template-columns:40px repeat(24,minmax(18px,1fr));gap:3px;min-width:560px}
+.heat .hl{font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;align-items:center}
+.heat .hh{font-family:var(--mono);font-size:10.5px;color:var(--muted);text-align:center}
+.cell{aspect-ratio:1.25;border-radius:3px;transition:opacity .4s, transform .4s, outline-color .2s;outline:2px solid transparent;outline-offset:-1px}
+.cell.now{outline-color:var(--accent)}
+.heat-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.btn{font:600 13px var(--body);color:var(--band-ink);background:var(--series);border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
+:root[data-theme="dark"] .btn{color:#0A1320}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{color:#0A1320}}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn[aria-pressed="true"]{background:var(--accent);color:#fff}
+.readout{font-family:var(--mono);font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+.readout em{font-style:normal;color:var(--muted)}
+
+/* Tables */
+.tscroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px 8px}
+td{padding:8px;border-bottom:1px solid var(--line)}
+td.n{font-family:var(--mono);text-align:right}
+th.n{text-align:right}
+.meter{display:inline-block;height:6px;border-radius:3px;background:var(--accent2);vertical-align:middle;margin-right:8px;transition:width .9s cubic-bezier(.2,.7,.2,1)}
+
+/* LP */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:600 13px var(--body);background:var(--surface);color:var(--muted);border:0;padding:7px 14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--series);color:var(--band-ink)}
+:root[data-theme="dark"] .seg button[aria-pressed="true"]{color:#0A1320}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{color:#0A1320}}
+.lp{display:grid;gap:10px;margin-top:14px}
+.lp-row{display:grid;grid-template-columns:110px 1fr 86px;gap:12px;align-items:center;font-size:13px}
+.lp-row .track{height:22px;background:color-mix(in srgb,var(--line) 50%,transparent);border-radius:3px}
+.lp-row .fill{border-radius:3px}
+.chip{font-family:var(--mono);font-size:12px;padding:3px 8px;border-radius:999px;text-align:center;transition:background .4s,color .4s}
+.chip.ok{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.chip.short{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.lp-sum{display:flex;gap:28px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.lp-sum div{font-size:12px;color:var(--muted)}
+.lp-sum b{display:block;font-family:var(--display);font-size:26px;color:var(--ink);font-variant-numeric:tabular-nums}
+
+footer{color:var(--muted);font-size:12.5px;padding-block:28px 40px}
+footer p{max-width:80ch;margin:0 0 6px}
+
+@media (prefers-reduced-motion: reduce){
+  .dot{animation:none}
+  .fill,.bar-val,.cfill,.strip div,.cell,.meter,.chip{transition:none!important}
+}
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">NYC 311 · Service requests · Jan 2024 – Dec 2025</p>
+      <h1>NYC 311 Service Pulse: <span class="num">7.1M</span> requests in two years</h1>
+      <p class="lede">How New Yorkers reached 311, what they reported, how often agencies missed their target dates, and what a smarter staffing plan could change.</p>
+    </div>
+    <div class="pulse" aria-live="off">
+      <div class="pulse-row"><span class="dot" aria-hidden="true"></span>About 6.8 requests a minute</div>
+      <div class="pulse-big" id="since">0</div>
+      <div class="pulse-note">requests 311 would have taken since you opened this page, at the 2024–25 average rate</div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <div class="wrap">
+    <a href="#overview" class="on">Overview</a>
+    <a href="#sla">SLA Performance</a>
+    <a href="#predictive">Predictive</a>
+    <a href="#prescriptive">Prescriptive</a>
+    <button class="replay" id="replay" type="button">↻ Replay animations</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="overview" data-sec>
+  <div class="sec-head"><h2>Overview</h2><p>Volume, mix and reach across the five boroughs</p></div>
+  <div class="kpis" data-anim="kpis">
+    <div class="kpi"><div class="lab">Total requests</div><div class="val" data-count="7106212" data-fmt="int">7,106,212</div><div class="ctx">24 months of 311 records</div></div>
+    <div class="kpi"><div class="lab">Late rate</div><div class="val" data-count="18.457" data-fmt="pct1">18.5%</div><div class="ctx">closed after the agency’s due date</div></div>
+    <div class="kpi"><div class="lab">Avg resolution</div><div class="val" data-count="11.84" data-fmt="days">11.8 days</div><div class="ctx">from created to closed</div></div>
+    <div class="kpi"><div class="lab">Per 1,000 residents</div><div class="val" data-count="403.6" data-fmt="dec1">403.6</div><div class="ctx">requests a year, 2020 census</div></div>
+    <div class="kpi"><div class="lab">Closed rate</div><div class="val" data-count="98.34" data-fmt="pct1">98.3%</div><div class="ctx">of all requests are closed</div></div>
+  </div>
+  <div class="grid" style="margin-top:16px">
+    <div class="panel s8" data-anim="monthly"><h3>Monthly requests</h3><p class="sub">January 2025 peaked at 348K, the busiest month in the period</p><div class="chart-wrap" id="c-monthly"></div></div>
+    <div class="panel s4" data-anim="channel"><h3>How people reach 311</h3><p class="sub">Share of requests by channel</p><div id="c-channel"></div></div>
+    <div class="panel s7" data-anim="cat"><h3>Top complaint categories</h3><p class="sub">Requests, top 12 categories</p><div id="c-cat"></div></div>
+    <div class="panel s5" data-anim="boro"><h3>Requests per 1,000 residents a year</h3><p class="sub">The Bronx files the most per person</p><div id="c-boro"></div></div>
+  </div>
+</section>
+
+<section id="sla" data-sec>
+  <div class="sec-head"><h2>SLA Performance</h2><p>Where and when requests run late</p></div>
+  <div class="grid">
+    <div class="panel s6" data-anim="agency"><h3>Late rate by agency</h3><p class="sub">12 busiest agencies, sorted by late rate</p><div id="c-agency"></div></div>
+    <div class="panel s6" data-anim="laterate"><h3>Late rate by month</h3><p class="sub">Down from a 22.8% peak in Aug 2024 to 15.5% in Dec 2025</p><div class="chart-wrap" id="c-late"></div></div>
+    <div class="panel s12" data-anim="heat">
+      <h3>When requests arrive: day of week × hour created</h3>
+      <p class="sub">Weekday demand peaks mid-morning; weekend demand shifts to late night, when noise complaints spike</p>
+      <div class="heat-bar">
+        <button class="btn" id="play" type="button">▶ Play 24 hours</button>
+        <span class="readout" id="heat-read"><em>Hover a cell or press play</em></span>
+      </div>
+      <div class="heat-scroll"><div class="heat" id="c-heat"></div></div>
+    </div>
+    <div class="panel s12" data-anim="res"><h3>Average resolution time by category</h3><p class="sub">Days from created to closed, same 12 categories. Housing issues take weeks; police-handled noise and parking close in hours</p><div id="c-res"></div></div>
+  </div>
+</section>
+
+<section id="predictive" data-sec>
+  <div class="sec-head"><h2>Predictive</h2><p>Forecasting weekly demand and flagging requests likely to run late</p></div>
+  <div class="grid">
+    <div class="panel s12" data-anim="fc">
+      <h3>Weekly requests: actual, 12-week holdout and 8-week forecast</h3>
+      <p class="sub">SARIMAX with Fourier terms; shaded band is the 95% interval</p>
+      <div class="legend" style="margin:0 0 8px">
+        <span><i style="background:var(--series)"></i>Actual</span>
+        <span><i style="background:var(--accent)"></i>Holdout prediction</span>
+        <span><i style="background:var(--accent2)"></i>Forecast</span>
+        <span><i style="background:color-mix(in srgb,var(--accent2) 25%,transparent)"></i>95% interval</span>
+      </div>
+      <div class="chart-wrap" id="c-fc"></div>
+    </div>
+    <div class="panel s4" data-anim="risk"><h3>Actual late rate by predicted risk</h3><p class="sub">2025 test set. High-risk requests ran late 56% of the time</p><div id="c-risk"></div></div>
+    <div class="panel s4" data-anim="models"><h3>Late-request classifier, 2025 test set</h3><p class="sub">Random Forest edges out Logistic Regression</p><div class="tscroll" id="c-models"></div></div>
+    <div class="panel s4" data-anim="feat"><h3>What drives lateness</h3><p class="sub">Permutation importance, Random Forest</p><div id="c-feat"></div></div>
+  </div>
+</section>
+
+<section id="prescriptive" data-sec>
+  <div class="sec-head"><h2>Prescriptive</h2><p>Allocating 1,000 field staff across boroughs with linear programming</p></div>
+  <div class="grid">
+    <div class="panel s12" data-anim="lp">
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+        <div><h3>Staff per borough</h3><p class="sub" style="margin:0">Population-adjusted demand, 1,000 staff. Chip shows capacity ÷ weekly demand; 1.00 means fully covered</p></div>
+        <div class="seg" role="group" aria-label="Allocation">
+          <button type="button" id="lp-base" aria-pressed="false">Baseline (proportional)</button>
+          <button type="button" id="lp-opt" aria-pressed="true">LP optimal</button>
+        </div>
+      </div>
+      <div class="lp" id="c-lp"></div>
+      <div class="lp-sum">
+        <div><b id="lp-backlog">0</b>weekly backlog (requests)</div>
+        <div><b id="lp-min">103%</b>lowest borough coverage</div>
+        <div><b id="lp-short">0</b>boroughs under capacity</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Source: NYC Open Data 311 Service Requests, January 2024 to December 2025, as modelled in the NYC311 Service Analytics Dashboard (Power BI). Borough rates use 2020 census population. Late rate counts only requests with a known due date.</p>
+  <p>Student analytics project. Not an official City of New York publication.</p>
+</footer>
+</main>
+
+<script>
+(() => {
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s, r=document) => r.querySelector(s);
+const nf = new Intl.NumberFormat('en-US');
+const fmtK = v => v >= 1e6 ? (v/1e6).toFixed(2)+'M' : v >= 1e3 ? Math.round(v/1e3)+'K' : String(Math.round(v));
+const pct = (v, d=1) => (v*100).toFixed(d)+'%';
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs={}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+
+/* ---------- data (from the Power BI model) ---------- */
+const MONTHS = ['2024-01','2024-02','2024-03','2024-04','2024-05','2024-06','2024-07','2024-08','2024-09','2024-10','2024-11','2024-12','2025-01','2025-02','2025-03','2025-04','2025-05','2025-06','2025-07','2025-08','2025-09','2025-10','2025-11','2025-12'];
+const MREQ = [286985,240059,266351,267311,283808,305987,298709,284579,306584,306617,293243,313742,347965,255116,280943,272292,294820,306158,315618,303840,302503,336439,304656,331887];
+const MLATE = [.1997,.1931,.1995,.2073,.1992,.2048,.2202,.2283,.1777,.1821,.2041,.1742,.1473,.1651,.1742,.1806,.1685,.1793,.1998,.1845,.1702,.1696,.162,.1553];
+const CAT = [['Other',1788541,34.5],['Illegal Parking',1082926,.1],['Noise - Residential',842529,.1],['Heat/Hot Water',580697,1.8],['Blocked Driveway',342909,.1],['Noise - Street/Sidewalk',336010,.1],['Unsanitary Condition',238615,22.4],['Water System',141983,4.5],['Plumbing',141713,23.2],['Street Condition',141206,3],['Abandoned Vehicle',138213,.2],['Noise - Commercial',132282,.1]];
+const BORO = [['Bronx',534.6],['Manhattan',427.3],['Brooklyn',388.1],['Queens',354.3],['Staten Island',257.7]];
+const AGENCY = [['EDC',.9863],['TLC',.8211],['DPR',.642],['DOB',.5669],['DCWP',.4563],['DHS',.4176],['DOHMH',.3954],['HPD',.3626],['DOT',.2792],['DEP',.1637],['DSNY',.1066],['NYPD',.0001]];
+const CHANNEL = [['Online',2946088],['Phone',2036113],['Mobile',1593561],['Unknown',528050],['Other',2400]];
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const HEAT = [
+[35311,22679,15581,12212,12170,14780,24622,42651,56512,68461,70441,68754,64863,61371,63262,62092,59251,52977,51536,48629,47731,48503,46845,37124],
+[27922,17724,12433,10566,10895,14352,26075,43928,61025,68999,69895,68878,64212,61576,61247,59614,57399,52524,51034,48607,48148,49747,47928,38274],
+[29553,18738,13550,10653,10722,14164,25678,43227,58979,65212,65743,64665,60826,58555,59446,57721,54683,50716,49823,47095,45821,46760,45757,36534],
+[27488,17910,12542,10113,10664,13687,24319,41810,57462,65354,65172,62832,60665,58211,57489,56770,54125,49846,47309,44974,44574,47972,47697,40089],
+[31470,20134,13871,11087,10696,13372,23668,39023,56898,62495,63300,62784,59729,57277,57523,53980,51976,48846,44961,43408,43278,47952,54009,50480],
+[44075,30620,20882,15730,13105,11836,17269,25187,37871,43989,46388,45392,44797,44952,43788,42635,42419,40872,40941,42689,46072,53803,65231,61606],
+[56401,41121,26926,19823,15971,13842,17183,24420,34074,41167,44831,47130,45539,45159,45093,45103,44798,45345,45745,46990,48188,53084,54733,44125]];
+const FC_START = '2024-01-01';
+const FC_A = [60453,64597,69339,63432,61978,60725,54872,56379,59579,59033,62430,62852,57726,61760,56688,70005,60326,61693,62595,64246,66450,67402,72794,70823,69847,72477,68693,67842,65092,66480,65013,66948,64036,64417,63991,69330,77230,73309,67071,67832,65553,70240,67949,74242,65438,67384,78956,62402,71945,68958,75695,64012,84793,94753,68632,76655,62898,62907,61216,68054,63261,64282,63470,64837,63341,61689,60688,63454,64922,67472,66929,68857,64422,66607,69602,68097,68582,79669,73025,69723,70895,70558,72415,69749,68291,67518,67905,67589,71099,70746,71228,71844,72162,78953,76044,79187,70116,75445,71314,67871,85044,84203,76980,57384];
+const FC_H = [67642,68866,68228,71114,68395,69070,73081,65219,74874,72427,73315,66478]; // weeks 92..103
+const FC_F = [64957,72856,69077,73452,66247,64380,62991,63750];
+const FC_LO = [49501,56457,52427,56717,49475,47588,46184,46930];
+const FC_HI = [80414,89255,85728,90187,83018,81172,79798,80569];
+const RISK = [['High',.56,13598],['Medium',.1238,6487],['Low',.0031,29915]];
+const MODELS = [['Logistic Regression',.5629,.8967,.6916,.6325,.9244],['Random Forest',.5744,.8881,.6976,.6815,.9326]];
+const FEAT = [['Complaint category',.3038],['Agency',.2982],['Location group',.1485],['Request channel',.0331],['Borough',.0199],['Hour of day',.0069],['Month (seasonal)',.0057],['Day of week',.0007],['Weekend',.0005],['Holiday',.0002]];
+const LP = [['Brooklyn',290,302,.99,1.03,192.4],['Bronx',260,220,1.22,1.04,0],['Queens',221,239,.95,1.03,739.9],['Manhattan',194,197,1.02,1.04,0],['Staten Island',35,42,.87,1.04,378.8]];
+
+/* ---------- animation registry ---------- */
+const anims = {};
+const reg = (key, fn) => { (anims[key] ||= []).push(fn); };
+const run = key => { if (!RM) (anims[key]||[]).forEach(f => f()); };
+const restart = (node, prop, to) => { node.style.transition = 'none'; node.style[prop] = '0'; void node.offsetWidth; node.style.transition = ''; requestAnimationFrame(() => node.style[prop] = to); };
+
+/* ---------- KPI count-up ---------- */
+const kfmt = { int: v => nf.format(Math.round(v)), pct1: v => v.toFixed(1)+'%', days: v => v.toFixed(1)+' days', dec1: v => v.toFixed(1) };
+document.querySelectorAll('[data-count]').forEach(n => {
+  const target = +n.dataset.count, f = kfmt[n.dataset.fmt];
+  reg('kpis', () => { const t0 = performance.now(), D = 1400;
+    const step = t => { const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 3); n.textContent = f(target * e); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step); });
+});
+
+/* ---------- horizontal bars ---------- */
+function hbars(id, key, rows, {max, fmt, hot = () => false, labW}) {
+  const box = $(id); const wrap = document.createElement('div'); wrap.className = 'bars';
+  const m = max ?? Math.max(...rows.map(r => r[1]));
+  rows.forEach(([lab, v], i) => {
+    const row = document.createElement('div'); row.className = 'bar-row'; if (labW) row.style.gridTemplateColumns = labW + ' 1fr';
+    const w = (v / m * 82).toFixed(2) + '%';
+    row.innerHTML = `<span class="lab" title="${lab}">${lab}</span><div class="track"><div class="fill${hot(v,i)?' hot':''}" style="width:${w}"></div><span class="bar-val" style="left:${w}">${fmt(v)}</span></div>`;
+    wrap.appendChild(row);
+    const f = row.querySelector('.fill'), bv = row.querySelector('.bar-val');
+    reg(key, () => { f.style.transitionDelay = bv.style.transitionDelay = (i * 55) + 'ms'; restart(f, 'width', w); restart(bv, 'left', w); });
+  });
+  box.appendChild(wrap);
+}
+
+/* ---------- line chart ---------- */
+function niceTicks(min, max, n = 4) {
+  const step0 = (max - min) / n, mag = 10 ** Math.floor(Math.log10(step0)), r = step0 / mag;
+  const step = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * mag;
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, t = [];
+  for (let v = lo; v <= hi + step / 2; v += step) t.push(+v.toFixed(6));
+  return { lo, hi, t };
+}
+function lineChart(id, key, { n, series, band, yFmt, xLabels, H = 240, yMin, tip }) {
+  const host = $(id), W = 720, L = 52, R = 14, T = 12, B = 28;
+  const all = series.flatMap(s => s.v.filter(x => x != null)).concat(band ? band.hi.concat(band.lo) : []);
+  const { lo, hi, t } = niceTicks(yMin ?? Math.min(...all), Math.max(...all));
+  const x = i => L + i * (W - L - R) / (n - 1), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': host.closest('.panel').querySelector('h3').textContent });
+  t.forEach(v => { el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid-l' }, svg); el('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = yFmt(v); });
+  xLabels.forEach(([i, s]) => { el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = s; });
+  if (band) {
+    const pts = band.lo.map((v, k) => [x(band.at + k), y(band.hi[k])]).concat(band.lo.map((v, k) => [x(band.at + k), y(v)]).reverse());
+    const p = el('path', { d: 'M' + pts.map(q => q.join(',')).join('L') + 'Z', fill: 'var(--accent2)', 'fill-opacity': .18, stroke: 'none' }, svg);
+    reg(key, () => { p.style.transition = 'none'; p.style.opacity = 0; void p.getBBox(); setTimeout(() => { p.style.transition = 'opacity .8s'; p.style.opacity = 1; }, band.delay || 0); });
+  }
+  series.forEach(s => {
+    const segs = []; let cur = [];
+    s.v.forEach((v, i) => { if (v == null) { if (cur.length) segs.push(cur); cur = []; } else cur.push([x((s.at||0) + i), y(v)]); });
+    if (cur.length) segs.push(cur);
+    if (s.area) { const a = segs[0]; el('path', { d: `M${a[0][0]},${y(lo)}L` + a.map(q => q.join(',')).join('L') + `L${a.at(-1)[0]},${y(lo)}Z`, fill: s.color, 'fill-opacity': .08, stroke: 'none' }, svg); }
+    segs.forEach(sg => {
+      const p = el('path', { d: 'M' + sg.map(q => q.map(c => c.toFixed(1)).join(',')).join('L'), fill: 'none', stroke: s.color, 'stroke-width': s.w || 2.2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+      if (s.dash) p.setAttribute('stroke-dasharray', s.dash);
+      if (!s.dash) reg(key, () => { const len = p.getTotalLength(); p.style.transition = 'none'; p.style.strokeDasharray = len; p.style.strokeDashoffset = len; void p.getBBox();
+        setTimeout(() => { p.style.transition = `stroke-dashoffset ${s.dur || 1400}ms cubic-bezier(.4,.1,.2,1)`; p.style.strokeDashoffset = 0; }, s.delay || 0); });
+      else reg(key, () => { p.style.transition = 'none'; p.style.opacity = 0; void p.getBBox(); setTimeout(() => { p.style.transition = 'opacity .6s'; p.style.opacity = 1; }, s.delay || 0); });
+    });
+    if (s.endDot) { const last = segs.at(-1).at(-1); el('circle', { cx: last[0], cy: last[1], r: 4, fill: s.color }, svg); }
+  });
+  // hover
+  const guide = el('line', { y1: T, y2: H - B, stroke: 'var(--muted)', 'stroke-dasharray': '3 3', opacity: 0 }, svg);
+  const tipEl = document.createElement('div'); tipEl.className = 'tip';
+  host.append(svg, tipEl);
+  svg.addEventListener('pointermove', e => {
+    const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(n - 1, Math.round((sx - L) / (W - L - R) * (n - 1))));
+    guide.setAttribute('x1', x(i)); guide.setAttribute('x2', x(i)); guide.setAttribute('opacity', 1);
+    tipEl.innerHTML = tip(i); tipEl.style.opacity = 1;
+    tipEl.style.left = (x(i) / W * r.width) + 'px'; tipEl.style.top = (T / H * r.height + 10) + 'px';
+  });
+  svg.addEventListener('pointerleave', () => { guide.setAttribute('opacity', 0); tipEl.style.opacity = 0; });
+}
+
+/* ---------- Overview ---------- */
+const mLab = k => { const [yy, mm] = MONTHS[k].split('-'); return new Date(+yy, +mm - 1).toLocaleString('en-US', { month: 'short' }) + ' ' + yy; };
+lineChart('#c-monthly', 'monthly', { n: 24, yMin: 200000, series: [{ v: MREQ, color: 'var(--series)', area: true, endDot: true }],
+  yFmt: v => (v / 1000) + 'K', xLabels: [[0,'Jan 2024'],[6,'Jul 2024'],[12,'Jan 2025'],[18,'Jul 2025'],[23,'Dec 2025']],
+  tip: i => `${mLab(i)} · <b>${nf.format(MREQ[i])}</b>` });
+
+(() => { const box = $('#c-channel'), tot = CHANNEL.reduce((a, c) => a + c[1], 0);
+  const cols = ['var(--series)', 'var(--accent)', 'var(--accent2)', 'var(--muted)', 'var(--line)'];
+  const strip = document.createElement('div'); strip.className = 'strip'; const leg = document.createElement('div'); leg.className = 'legend';
+  CHANNEL.forEach(([l, v], i) => { const d = document.createElement('div'); d.style.background = cols[i]; d.style.flexGrow = v; d.title = `${l}: ${pct(v / tot)}`; strip.appendChild(d);
+    leg.insertAdjacentHTML('beforeend', `<span><i style="background:${cols[i]}"></i>${l} ${pct(v / tot, v / tot < .01 ? 2 : 1)}</span>`);
+    reg('channel', () => { d.style.transition = 'none'; d.style.flexGrow = 0.0001; void d.offsetWidth; d.style.transition = ''; d.style.transitionDelay = (i * 120) + 'ms'; requestAnimationFrame(() => d.style.flexGrow = v); }); });
+  box.append(strip, leg);
+  box.insertAdjacentHTML('beforeend', `<p class="sub" style="margin:14px 0 0">Online overtook phone: <b style="color:var(--ink)">41.5%</b> of requests arrive through the website, 28.7% by phone.</p>`);
+})();
+
+hbars('#c-cat', 'cat', CAT.map(c => [c[0], c[1]]), { fmt: fmtK, hot: (v, i) => i === 0 });
+
+(() => { const box = $('#c-boro'), max = 600;
+  const cols = document.createElement('div'); cols.className = 'cols'; const labs = document.createElement('div'); labs.className = 'col-labs';
+  BORO.forEach(([b, v], i) => { const h = (v / max * 100).toFixed(1) + '%';
+    const c = document.createElement('div'); c.className = 'col'; c.innerHTML = `<span class="cv">${v.toFixed(1)}</span><div class="cfill" style="height:${h}${i === 0 ? ';background:var(--accent)' : ''}"></div>`;
+    cols.appendChild(c); labs.insertAdjacentHTML('beforeend', `<span title="${b}">${b}</span>`);
+    const f = c.querySelector('.cfill'); reg('boro', () => { f.style.transitionDelay = (i * 90) + 'ms'; restart(f, 'height', h); }); });
+  box.append(cols, labs);
+})();
+
+/* ---------- SLA ---------- */
+hbars('#c-agency', 'agency', AGENCY, { max: 1, fmt: v => pct(v), hot: v => v >= .5, labW: '70px' });
+lineChart('#c-late', 'laterate', { n: 24, yMin: .12, series: [{ v: MLATE, color: 'var(--accent)', endDot: true }],
+  yFmt: v => Math.round(v * 100) + '%', xLabels: [[0,'Jan 2024'],[12,'Jan 2025'],[23,'Dec 2025']],
+  tip: i => `${mLab(i)} · <b>${pct(MLATE[i])}</b> late` });
+
+(() => { const box = $('#c-heat'), read = $('#heat-read');
+  const max = Math.max(...HEAT.flat()), min = Math.min(...HEAT.flat());
+  box.insertAdjacentHTML('beforeend', '<span></span>' + Array.from({ length: 24 }, (_, h) => `<span class="hh">${h % 3 === 0 ? String(h).padStart(2, '0') : ''}</span>`).join(''));
+  const cells = [];
+  HEAT.forEach((row, d) => {
+    box.insertAdjacentHTML('beforeend', `<span class="hl">${DAYS[d]}</span>`);
+    row.forEach((v, h) => { const c = document.createElement('div'); c.className = 'cell';
+      const p = Math.round(8 + 92 * (v - min) / (max - min)); c.style.background = `color-mix(in srgb, var(--series) ${p}%, var(--surface))`;
+      c.title = `${DAYS[d]} ${String(h).padStart(2, '0')}:00 · ${nf.format(v)} requests`;
+      c.addEventListener('pointerenter', () => read.innerHTML = `${DAYS[d]} ${String(h).padStart(2, '0')}:00 · <b>${nf.format(v)}</b> <em>requests</em>`);
+      box.appendChild(c); (cells[h] ||= []).push(c); });
+  });
+  reg('heat', () => cells.forEach((col, h) => col.forEach((c, d) => { c.style.transition = 'none'; c.style.opacity = 0; c.style.transform = 'scale(.6)'; void c.offsetWidth;
+    c.style.transition = ''; c.style.transitionDelay = (h * 35 + d * 20) + 'ms'; requestAnimationFrame(() => { c.style.opacity = 1; c.style.transform = 'none'; }); })));
+  let timer = null; const btn = $('#play');
+  const stop = () => { clearInterval(timer); timer = null; btn.textContent = '▶ Play 24 hours'; btn.setAttribute('aria-pressed', 'false'); cells.flat().forEach(c => c.classList.remove('now')); };
+  btn.addEventListener('click', () => {
+    if (timer) return stop();
+    btn.textContent = '■ Stop'; btn.setAttribute('aria-pressed', 'true'); let h = 0;
+    const tick = () => { cells.flat().forEach(c => c.classList.remove('now')); if (h > 23) return stop();
+      cells[h].forEach(c => c.classList.add('now'));
+      const vals = HEAT.map(r => r[h]), tot = vals.reduce((a, b) => a + b, 0), top = vals.indexOf(Math.max(...vals));
+      read.innerHTML = `${String(h).padStart(2, '0')}:00 · <b>${nf.format(tot)}</b> <em>requests across the week · busiest</em> ${DAYS[top]}`; h++; };
+    tick(); timer = setInterval(tick, RM ? 1200 : 450);
+  });
+})();
+
+hbars('#c-res', 'res', [...CAT].sort((a, b) => b[2] - a[2]).map(c => [c[0], c[2]]), { fmt: v => v < 1 ? '< 1 day' : v.toFixed(1) + ' days', hot: v => v >= 20, labW: 'minmax(120px,22%)' });
+
+/* ---------- Predictive ---------- */
+(() => { const n = FC_A.length + FC_F.length; const base = new Date(FC_START);
+  const wk = i => { const d = new Date(base); d.setDate(d.getDate() + 7 * i); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
+  const hAt = 92, fAt = FC_A.length;
+  lineChart('#c-fc', 'fc', { n, H: 260, yMin: 40000,
+    series: [{ v: FC_A, color: 'var(--series)', w: 1.8, dur: 2200 }, { v: FC_H, at: hAt, color: 'var(--accent)', w: 2.4, delay: 1900, dur: 700 }, { v: FC_F, at: fAt, color: 'var(--accent2)', w: 2.4, delay: 2500, dur: 700, endDot: true }],
+    band: { at: fAt, lo: FC_LO, hi: FC_HI, delay: 2500 },
+    yFmt: v => (v / 1000) + 'K', xLabels: [[0,'Jan 2024'],[26,'Jul 2024'],[52,'Jan 2025'],[78,'Jul 2025'],[104,'Jan 2026']],
+    tip: i => { const parts = [`Week of ${wk(i)}`];
+      if (i < FC_A.length) parts.push(`actual <b>${nf.format(FC_A[i])}</b>`);
+      if (i >= hAt && i < hAt + 12) parts.push(`holdout <b>${nf.format(FC_H[i - hAt])}</b>`);
+      if (i >= fAt) parts.push(`forecast <b>${nf.format(FC_F[i - fAt])}</b> (${fmtK(FC_LO[i - fAt])}–${fmtK(FC_HI[i - fAt])})`);
+      return parts.join(' · '); } });
+})();
+
+hbars('#c-risk', 'risk', RISK.map(r => [r[0] + ' risk', r[1]]), { max: .7, fmt: v => pct(v), hot: (v, i) => i === 0, labW: '90px' });
+$('#c-risk').insertAdjacentHTML('beforeend', `<p class="sub" style="margin:12px 0 0">${nf.format(RISK[0][2])} requests flagged high risk (27.2% of the test set) hold most of the late cases.</p>`);
+
+(() => { const box = $('#c-models');
+  const rows = [['Precision',1],['Recall',2],['F1 score',3],['PR AUC',4],['ROC AUC',5]];
+  let h = `<table><thead><tr><th>Metric</th>${MODELS.map(m => `<th class="n">${m[0].replace('Logistic Regression', 'Log. reg.')}</th>`).join('')}</tr></thead><tbody>`;
+  rows.forEach(([lab, k]) => { h += `<tr><td>${lab}</td>${MODELS.map(m => { const best = m[k] === Math.max(...MODELS.map(x => x[k]));
+    return `<td class="n"><span class="meter" style="width:${(m[k] * 46).toFixed(1)}px${best ? '' : ';opacity:.45'}"></span>${m[k].toFixed(2)}</td>`; }).join('')}</tr>`; });
+  box.innerHTML = h + '</tbody></table>';
+  box.querySelectorAll('.meter').forEach((m, i) => { const w = m.style.width; reg('models', () => { m.style.transitionDelay = (i * 60) + 'ms'; restart(m, 'width', w); }); });
+})();
+
+hbars('#c-feat', 'feat', FEAT, { fmt: v => v.toFixed(3), hot: (v, i) => i < 2, labW: '128px' });
+
+/* ---------- Prescriptive ---------- */
+(() => { const box = $('#c-lp'), max = 320; let mode = 'opt'; const rows = [];
+  LP.forEach(([b, sb, so, cb, co]) => { const r = document.createElement('div'); r.className = 'lp-row';
+    r.innerHTML = `<span>${b}</span><div class="track"><div class="fill"></div><span class="bar-val"></span></div><span class="chip"></span>`;
+    box.appendChild(r); rows.push({ r, sb, so, cb, co, f: r.querySelector('.fill'), v: r.querySelector('.bar-val'), c: r.querySelector('.chip') }); });
+  const sumB = LP.reduce((a, r) => a + r[5], 0);
+  function paint(m, animateNums) {
+    mode = m; $('#lp-base').setAttribute('aria-pressed', m === 'base'); $('#lp-opt').setAttribute('aria-pressed', m === 'opt');
+    rows.forEach(o => { const s = m === 'base' ? o.sb : o.so, cov = m === 'base' ? o.cb : o.co, w = (s / max * 88).toFixed(1) + '%';
+      o.f.style.width = w; o.v.style.left = w; o.v.textContent = s + ' staff';
+      o.f.classList.toggle('hot', m === 'opt'); o.c.textContent = cov.toFixed(2) + '×'; o.c.className = 'chip ' + (cov >= 1 ? 'ok' : 'short'); });
+    const backlog = m === 'base' ? sumB : 0, minCov = Math.min(...rows.map(o => m === 'base' ? o.cb : o.co)), short = rows.filter(o => (m === 'base' ? o.cb : o.co) < 1).length;
+    $('#lp-min').textContent = Math.round(minCov * 100) + '%'; $('#lp-short').textContent = short;
+    const bEl = $('#lp-backlog'), from = parseFloat(bEl.textContent.replace(/,/g, '')) || 0;
+    if (!animateNums || RM) { bEl.textContent = nf.format(Math.round(backlog)); return; }
+    const t0 = performance.now(); const step = t => { const p = Math.min(1, (t - t0) / 900); bEl.textContent = nf.format(Math.round(from + (backlog - from) * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
+  }
+  paint('opt', false);
+  $('#lp-base').addEventListener('click', () => paint('base', true));
+  $('#lp-opt').addEventListener('click', () => paint('opt', true));
+  reg('lp', () => { paint('base', false); setTimeout(() => paint('opt', true), 1100); });
+})();
+
+/* ---------- triggers ---------- */
+const seen = new WeakSet();
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !seen.has(e.target)) { seen.add(e.target); run(e.target.dataset.anim); } }), { threshold: .3 });
+document.querySelectorAll('[data-anim]').forEach(p => io.observe(p));
+$('#replay').addEventListener('click', () => Object.keys(anims).forEach(run));
+
+// section nav highlight
+const links = [...document.querySelectorAll('nav.tabs a')];
+const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
+document.querySelectorAll('[data-sec]').forEach(s => so.observe(s));
+
+// since-you-opened counter (2024-25 average: 7,106,212 requests over 731 days)
+const RATE = 7106212 / (731 * 86400), opened = performance.now(), since = $('#since');
+const tickSince = () => { since.textContent = nf.format(Math.floor((performance.now() - opened) / 1000 * RATE)); };
+tickSince(); setInterval(tickSince, 1000);
+})();
+</script>
