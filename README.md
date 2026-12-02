@@ -6,3 +6,5 @@ https://catalog.data.gov/dataset/311-service-requests-from-2010-to-present
 https://github.com/wimlds/smart_cities/wiki/Data-Sources
 https://motherduck.com/docs/getting-started/sample-data-queries/nyc-311-data/
 
+Please access the full animated dashboard here:
+https://github.com/wimlds/smart_cities/wiki/Data-Sources
