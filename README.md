@@ -4,7 +4,8 @@ Made by: KIngbert Novrian Suwono
 Dataset Links:
 https://catalog.data.gov/dataset/311-service-requests-from-2010-to-present |
 https://github.com/wimlds/smart_cities/wiki/Data-Sources |
-https://motherduck.com/docs/getting-started/sample-data-queries/nyc-311-data/
+https://motherduck.com/docs/getting-started/sample-data-queries/nyc-311-data/ |
+https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2010-to-Present/erm2-nwe9
 
 Please access the full data processing colab here:
 https://colab.research.google.com/drive/1buNHRbJkFyiCRweeguNHmO9sZ3-WNknF
